@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CS2 Voice Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;600;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0c0f;
+      --surface: #111418;
+      --surface2: #181c22;
+      --border: #2a2f3a;
+      --accent: #f5a623;
+      --text: #d4dbe8;
+      --muted: #5a6378;
+      --active-bg: #1e2510;
+      --active-border: #6db33f;
+      --active-glow: rgba(109,179,63,0.18);
+      --mono: 'Share Tech Mono', monospace;
+      --display: 'Barlow Condensed', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--display);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(245,166,35,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(245,166,35,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    .header .eyebrow {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--accent);
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      margin-bottom: 0.4rem;
+    }
+    .header h1 {
+      font-size: clamp(2.2rem, 7vw, 3.4rem);
+      font-weight: 900;
+      text-transform: uppercase;
+      line-height: 0.95;
+      color: #fff;
+    }
+    .header h1 span { color: var(--accent); }
+    .header p {
+      margin-top: 0.6rem;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 0.75rem;
+    }
+
+    .panel-header {
+      padding: 0.5rem 1rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-title {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .panel-actions {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .small-btn {
+      padding: 0.2rem 0.5rem;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      color: var(--muted);
+      font-family: var(--display);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .small-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .num-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.5rem;
+      padding: 0.75rem;
+    }
+
+    .num-btn {
+      aspect-ratio: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      color: var(--text);
+      font-family: var(--display);
+      font-size: 1.3rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .num-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .num-btn.active {
+      background: var(--active-bg);
+      border-color: var(--active-border);
+      color: #fff;
+      box-shadow: 0 0 10px var(--active-glow);
+    }
+
+    .num-btn.active::after {
+      content: '';
+      position: absolute;
+      top: 3px; right: 3px;
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--active-border);
+    }
+
+    .extend-row {
+      padding: 0 0.75rem 0.75rem;
+    }
+
+    .extend-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.75rem;
+      background: transparent;
+      border: 1px dashed var(--border);
+      border-radius: 3px;
+      color: var(--muted);
+      font-family: var(--display);
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .extend-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .extend-btn .arrow { transition: transform 0.2s; display: inline-block; }
+    .extend-btn.open .arrow { transform: rotate(180deg); }
+
+    .output-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .output-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .output-label {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .selected-count {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--muted);
+    }
+    .selected-count span { color: var(--accent); }
+
+    .command-area {
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .command-text {
+      flex: 1;
+      font-family: var(--mono);
+      font-size: clamp(1rem, 3vw, 1.25rem);
+      color: #fff;
+      word-break: break-all;
+    }
+    .command-text .cmd-name { color: #d4c9a0; }
+    .command-text .cmd-val  { color: var(--accent); font-weight: bold; }
+    .command-text .none     { color: var(--muted); font-size: 0.85rem; font-style: italic; }
+
+    .copy-btn {
+      flex-shrink: 0;
+      padding: 0.5rem 1rem;
+      background: transparent;
+      border: 1px solid var(--accent);
+      border-radius: 3px;
+      color: var(--accent);
+      font-family: var(--display);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .copy-btn:hover  { background: var(--accent); color: #000; }
+    .copy-btn.copied { background: var(--active-border); border-color: var(--active-border); color: #000; }
+
+    .breakdown {
+      padding: 0.6rem 1rem;
+      border-top: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      min-height: 2em;
+      line-height: 1.6;
+      word-break: break-all;
+    }
+    .breakdown .hi { color: #d4c9a0; }
+
+    .footer {
+      margin-top: 1.2rem;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="eyebrow">// CS2 utility</div>
+    <h1>Voice<br/><span>Calculator</span></h1>
+    <p>Select player slots → copy console command</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">// Players 1 – 10</span>
+      <div class="panel-actions">
+        <button class="small-btn" onclick="selectRange(1,10)">All</button>
+        <button class="small-btn" onclick="clearRange(1,10)">Clear</button>
+      </div>
+    </div>
+    <div class="num-grid" id="grid-main"></div>
+    <div class="extend-row">
+      <button class="extend-btn" id="extend-btn" onclick="toggleExtended()">
+        <span class="arrow">▼</span>&nbsp;Show Players 11 – 20
+      </button>
+    </div>
+  </div>
+
+  <div class="panel" id="extended-panel" style="display:none;">
+    <div class="panel-header">
+      <span class="panel-title">// Players 11 – 20</span>
+      <div class="panel-actions">
+        <button class="small-btn" onclick="selectRange(11,20)">All</button>
+        <button class="small-btn" onclick="clearRange(11,20)">Clear</button>
+      </div>
+    </div>
+    <div class="num-grid" id="grid-ext"></div>
+  </div>
+
+  <div class="output-panel">
+    <div class="output-header">
+      <span class="output-label">// Console Command</span>
+      <span class="selected-count">selected: <span id="sel-count">0</span></span>
+    </div>
+    <div class="command-area">
+      <div class="command-text" id="cmd-display">
+        <span class="none">— select players above —</span>
+      </div>
+      <button class="copy-btn" id="copy-btn" onclick="copyCommand()">Copy</button>
+    </div>
+    <div class="breakdown" id="breakdown">&nbsp;</div>
+  </div>
+
+  <div class="footer">slot N → 2^(N−1) · sum selected values → tv_listen_voice_indices [result]</div>
+</div>
+
+<script>
+  const selected = new Set();
+
+  function bitVal(n) {
+    // Player slot n → 2^(n-1)
+    // Using regular JS numbers: 2^19 = 524288, well within safe integer range
+    return Math.pow(2, n - 1);
+  }
+
+  function buildGrid(containerId, from, to) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = '';
+    for (let n = from; n <= to; n++) {
+      const btn = document.createElement('button');
+      btn.className = 'num-btn' + (selected.has(n) ? ' active' : '');
+      btn.textContent = n;
+      btn.dataset.n = n;
+      btn.onclick = () => toggle(n);
+      el.appendChild(btn);
+    }
+  }
+
+  function toggle(n) {
+    if (selected.has(n)) selected.delete(n);
+    else selected.add(n);
+    const btn = document.querySelector(`.num-btn[data-n="${n}"]`);
+    if (btn) btn.classList.toggle('active', selected.has(n));
+    updateOutput();
+  }
+
+  function selectRange(from, to) {
+    for (let i = from; i <= to; i++) selected.add(i);
+    refreshButtons();
+    updateOutput();
+  }
+
+  function clearRange(from, to) {
+    for (let i = from; i <= to; i++) selected.delete(i);
+    refreshButtons();
+    updateOutput();
+  }
+
+  function refreshButtons() {
+    document.querySelectorAll('.num-btn').forEach(btn => {
+      btn.classList.toggle('active', selected.has(Number(btn.dataset.n)));
+    });
+  }
+
+  let extended = false;
+  function toggleExtended() {
+    extended = !extended;
+    document.getElementById('extended-panel').style.display = extended ? 'block' : 'none';
+    document.getElementById('extend-btn').classList.toggle('open', extended);
+    document.getElementById('extend-btn').childNodes[2].textContent =
+      extended ? '\u00a0Hide Players 11 \u2013 20' : '\u00a0Show Players 11 \u2013 20';
+    if (extended) buildGrid('grid-ext', 11, 20);
+  }
+
+  function updateOutput() {
+    const ids = [...selected].sort((a, b) => a - b);
+    // Correct sum: add each player's bit value (NOT bitwise OR)
+    const total = ids.reduce((acc, n) => acc + bitVal(n), 0);
+
+    document.getElementById('sel-count').textContent = ids.length;
+
+    const cmdDisplay = document.getElementById('cmd-display');
+    const breakdown  = document.getElementById('breakdown');
+
+    if (ids.length === 0) {
+      cmdDisplay.innerHTML = `<span class="none">— select players above —</span>`;
+      breakdown.innerHTML  = '&nbsp;';
+      return;
+    }
+
+    cmdDisplay.innerHTML =
+      `<span class="cmd-name">tv_listen_voice_indices</span> <span class="cmd-val">${total}</span>`;
+
+    const parts = ids.map(n => `${bitVal(n)}`).join(' + ');
+    breakdown.innerHTML =
+      `<span class="hi">${parts} = ${total}</span> &nbsp;·&nbsp; slots: ${ids.join(', ')}`;
+  }
+
+  async function copyCommand() {
+    if (selected.size === 0) return;
+    const ids = [...selected].sort((a, b) => a - b);
+    const total = ids.reduce((acc, n) => acc + bitVal(n), 0);
+    const cmd = `tv_listen_voice_indices ${total}`;
+    try { await navigator.clipboard.writeText(cmd); }
+    catch {
+      const ta = document.createElement('textarea');
+      ta.value = cmd;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1800);
+  }
+
+  buildGrid('grid-main', 1, 10);
+  updateOutput();
+</script>
+</body>
+</html>
